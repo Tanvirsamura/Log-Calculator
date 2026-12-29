@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsUser(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read, write: if ownsUser(userId);
+
+      match /dealers/{dealerId} {
+        allow read, delete: if ownsUser(userId);
+        allow create, update: if ownsUser(userId)
+          && request.resource.data.userId == userId
+          && request.resource.data.id == dealerId;
+      }
+
+      match /treeTypes/{treeTypeId} {
+        allow read, delete: if ownsUser(userId);
+        allow create, update: if ownsUser(userId)
+          && request.resource.data.userId == userId
+          && request.resource.data.id == treeTypeId;
+      }
+
+      match /records/{recordId} {
+        allow read, delete: if ownsUser(userId);
+        allow create, update: if ownsUser(userId)
+          && request.resource.data.userId == userId
+          && request.resource.data.id == recordId
+          && request.resource.data.dealerId is string
+          && request.resource.data.date is string
+          && request.resource.data.sheets is list;
+      }
+    }
+  }
+}
